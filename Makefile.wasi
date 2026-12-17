@@ -1,0 +1,34 @@
+# WASI build of SQLite: SQLITE_OS_OTHER=1 selects src/os_wasi.c, and no
+# POSIX or Windows platform layer is compiled. Requires the wasi-sdk clang
+# and wasm-ld named by WASI_SDK, plus tclsh for the amalgamation.
+WASI_SDK ?= /opt/wasi-sdk
+CC       := $(WASI_SDK)/bin/clang
+TARGET   := --target=wasm32-wasip1
+CFLAGS   := $(TARGET) -O2 -Wall -I. -D_WASI_EMULATED_SIGNAL -D_WASI_EMULATED_PROCESS_CLOCKS -D_WASI_EMULATED_GETPID -DSQLITE_WASI \
+            -DSQLITE_OS_OTHER=1 \
+            -DSQLITE_THREADSAFE=0 \
+            -DSQLITE_TEMP_STORE=3 \
+            -DSQLITE_OMIT_LOAD_EXTENSION \
+            -DSQLITE_OMIT_DEPRECATED \
+            -DSQLITE_ENABLE_FTS5 \
+            -DSQLITE_ENABLE_JSON1 \
+            -DSQLITE_ENABLE_RTREE \
+            -DSQLITE_ENABLE_COLUMN_METADATA
+LDFLAGS  := $(TARGET) -lwasi-emulated-signal -lwasi-emulated-process-clocks -lwasi-emulated-getpid
+
+all: sqlite3.wasm
+
+sqlite3.c shell.c sqlite3.h: force
+	./configure --disable-tcl
+	$(MAKE) sqlite3.c shell.c sqlite3.h
+
+sqlite3.wasm: sqlite3.c shell.c sqlite3.h src/os_wasi.c
+	$(CC) $(CFLAGS) -o $@ sqlite3.c shell.c src/os_wasi.c $(LDFLAGS)
+
+clean:
+	rm -f sqlite3.wasm
+
+distclean: clean
+	rm -f sqlite3.c shell.c sqlite3.h parse.c opcodes.c keywordhash.h Makefile config.h config.log config.status libtool
+
+.PHONY: all clean distclean force

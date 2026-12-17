@@ -108,7 +108,6 @@ foreach hdr {
    opcodes.h
    os_common.h
    os_setup.h
-   os_win.h
    os.h
    pager.h
    parse.h
@@ -319,8 +318,6 @@ foreach file {
    hash.c
    opcodes.c
 
-   os_unix.c
-   os_win.c
    memdb.c
 
    bitvec.c
